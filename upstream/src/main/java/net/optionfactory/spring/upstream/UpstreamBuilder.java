@@ -477,7 +477,9 @@ public class UpstreamBuilder<T> implements UpstreamPrototype<T> {
             c.addCustomConverter(new ResourceHttpMessageConverter(false));
             c.addCustomConverter(new InputStreamHttpMessageConverter());
             c.addCustomConverter(StreamHttpMessageConverter.forJson(jsonMapper));
-            c.addCustomConverter(new JacksonJsonHttpMessageConverter(jsonMapper));
+            // spring places the json slot after its multipart converter: as a custom converter the mapper
+            // would claim, and write as json, the parts of an endpoint that declares no content type
+            c.withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper));
         });
         return this;
     }
@@ -499,7 +501,8 @@ public class UpstreamBuilder<T> implements UpstreamPrototype<T> {
             c.addCustomConverter(new ResourceHttpMessageConverter(false));
             c.addCustomConverter(new InputStreamHttpMessageConverter());
             c.addCustomConverter(StreamHttpMessageConverter.forXml(xmlMapper));
-            c.addCustomConverter(new JacksonXmlHttpMessageConverter(xmlMapper));
+            // see json(): the xml slot also follows the multipart converter
+            c.withXmlConverter(new JacksonXmlHttpMessageConverter(xmlMapper));
         });
         return this;
     }

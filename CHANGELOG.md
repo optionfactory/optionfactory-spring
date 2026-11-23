@@ -1,3 +1,13 @@
+# version 30.1
+
+## `upstream`
+
+*   [FIX] **Request parts are sent as multipart again when the endpoint declares no content type.**
+    Since 30.0 the `json()` and `xml()` clients registered their mapper as a custom converter,
+    ahead of spring's multipart converter, so an endpoint with `@RequestPart` parameters and no
+    `contentType = MediaType.MULTIPART_FORM_DATA_VALUE` had its parts written as a single JSON (or
+    XML) body. The mappers now sit in spring's JSON and XML slots, after the multipart converter.
+
 # version 30.0
 
 ## `upstream`

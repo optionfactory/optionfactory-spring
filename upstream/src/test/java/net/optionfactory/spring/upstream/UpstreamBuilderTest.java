@@ -78,6 +78,9 @@ public class UpstreamBuilderTest {
         @PostExchange(url = "/multipart", contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
         Map<String, String> multipart(@RequestPart Payload payload);
 
+        @PostExchange("/multipart")
+        Map<String, String> multipartWithoutContentType(@RequestPart Payload payload);
+
         @GetExchange("/payload")
         Payload payload();
     }
@@ -274,6 +277,13 @@ public class UpstreamBuilderTest {
         final var sent = new ArrayList<MockClientHttpRequest>();
         sending(sent, MediaType.APPLICATION_JSON, "{}").multipart(new Payload("v"));
         Assertions.assertTrue(sent.get(0).getBodyAsString().contains("{\"foo_bar\":\"v\"}"), "a json part must be written with the mapper given to json()");
+    }
+
+    @Test
+    public void partsWithoutADeclaredContentTypeAreSentAsMultipart() {
+        final var sent = new ArrayList<MockClientHttpRequest>();
+        sending(sent, MediaType.APPLICATION_JSON, "{}").multipartWithoutContentType(new Payload("v"));
+        Assertions.assertTrue(MediaType.MULTIPART_FORM_DATA.isCompatibleWith(sent.get(0).getHeaders().getContentType()), "request parts must be sent as multipart even when the endpoint declares no content type");
     }
 
     @Test
