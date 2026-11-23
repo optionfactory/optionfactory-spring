@@ -8,6 +8,10 @@
     `contentType = MediaType.MULTIPART_FORM_DATA_VALUE` had its parts written as a single JSON (or
     XML) body. The mappers now sit in spring's JSON and XML slots, after the multipart converter.
 
+## Dependencies
+*   [DEP] **Bumped dependencies:** hibernate validator 9.2.0, maven api 3.10.2
+    (`downstream-maven-plugin`).
+
 # version 30.0
 
 ## `upstream`
