@@ -26,6 +26,7 @@ javadoc.
 | 0017 | [Modules are split by dependency footprint, named by family](0017-module-layout.md) |
 | 0018 | [Crypto on the JCA, no bouncycastle at runtime](0018-jca-crypto.md) |
 | 0019 | [slf4j api only, the backend is the application's](0019-logging.md) |
+| 0020 | [Metrics are wired by factories the application calls](0020-metrics.md) |
 
 Status of all: accepted. Most decisions predate this
 record, which writes down what the code, the readmes and the changelog (from

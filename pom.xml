@@ -25,6 +25,7 @@
         <module>problems</module>
         <module>problems-web</module>
         <module>client-reports</module>
+        <module>metrics</module>
         <module>content-security-policies</module>
         <module>authentication</module>
         <module>authentication-tokens</module>

@@ -1,3 +1,27 @@
+# version 30.3
+
+## `metrics`
+
+*   [NEW] **Prometheus metrics module.** `PrometheusMetrics.builder()` builds a
+    `PrometheusMeterRegistry` with the JVM and system meters bound, plus HikariCP (`hikari(...)`)
+    and hibernate (`hibernate(entityManagerFactory)`, which fails when the statistics are
+    disabled) when asked; `PrometheusMetrics.scrape(path, meters)` serves the scrape in the
+    negotiated exposition format. `ObservationMetrics.registry(meters)` records observations as
+    timers, and `ObservationMetrics.configurer(observations)` observes the requests in the
+    security filter chain (another `ServerHttpObservationFilter` left registered would record
+    each request twice).
+    Nothing is registered by the module: the application calls the factories in its own `@Bean`
+    methods (see decision 0020).
+    Replacing a hand-written copy of this configuration changes two things: hibernate metrics
+    appear where an `ObjectProvider<SessionFactory>` found no bean, and requests rejected by the
+    firewall (`400`) are no longer recorded.
+
+## Dependencies
+
+*   [DEP] **Managed versions:** micrometer 1.18.0 (`micrometer-core`,
+    `micrometer-registry-prometheus`) and prometheus `prometheus-metrics-exposition-textformats`
+    1.10.0, aligned with the ones spring boot 4.2 uses.
+
 # version 30.1
 
 ## `upstream`

@@ -24,6 +24,7 @@ Opinionated Spring Framework extension libraries.
 | [`localized-enums`](localized-enums/readme.md)                                       | Declarative, resource-bundle based enum localization.              |
 | [`marshaling-jackson`](marshaling-jackson/readme.md)                                 | Jackson modules and adapters for common types and quirks.          |
 | [`marshaling-jaxb`](marshaling-jaxb/readme.md)                                       | JAXB `XmlAdapter`s for Temporals and Money.                        |
+| [`metrics`](metrics/readme.md)                                                       | Prometheus registry, observation timers and scrape endpoint.       |
 | [`optionfactory-spring-bom`](optionfactory-spring-bom/readme.md)                     | Bill of Materials: the modules only.                               |
 | [`optionfactory-spring-dependencies`](optionfactory-spring-dependencies/readme.md)   | The modules and the third-party stack they are built with.         |
 | [`pdf`](pdf/readme.md)                                                               | PDF generation with Thymeleaf, openhtmltopdf, and PDFBox.          |
