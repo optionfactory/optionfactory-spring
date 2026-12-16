@@ -10,9 +10,13 @@ import jakarta.persistence.metamodel.EntityType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import net.optionfactory.spring.data.jpa.filtering.filters.Match;
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Filters.Traversal;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
+import org.springframework.data.jpa.repository.query.QueryUtils;
 
 /// Utility methods for evaluating whitelisted sorter traversals and validating sort runtime requests.
 ///
@@ -64,9 +68,39 @@ public class Sorters {
         return orders;
     }
 
+    /// Rewrites each sorter name of `requested` into the entity property path of its sorter, for the
+    /// queries spring data builds itself, which sort by entity properties: the fluent `findBy`
+    /// queries. Direction, null handling and ignore-case are kept; orders made with
+    /// [JpaSort#unsafe] are kept as they are.
+    ///
+    /// @param requested the requested sort, by sorter name
+    /// @param root the entity type, for the rejection message
+    /// @param allowed the whitelisted sorters, by name
+    /// @return the same sort, by entity property path
+    /// @throws InvalidSortRequest when a requested sorter is not whitelisted
+    public static Sort entityProperties(Sort requested, Class<?> root, Map<String, Traversal> allowed) {
+        final var orders = new ArrayList<Sort.Order>();
+        for (Sort.Order order : requested) {
+            if (order instanceof JpaSort.JpaOrder jpaOrder && jpaOrder.isUnsafe()) {
+                orders.add(order);
+                continue;
+            }
+            final Traversal traversal = allowed.get(order.getProperty());
+            if (traversal == null) {
+                throw new InvalidSortRequest(order.getProperty(), root, "sorter not configured in root object");
+            }
+            final var path = Stream.concat(traversal.steps().stream().map(Filters.Step::name), Stream.of(traversal.leaf()))
+                    .collect(Collectors.joining("."));
+            orders.add(order.withProperty(path));
+        }
+        return Sort.by(orders);
+    }
+
     /// Translates one requested order, honouring its direction and null handling, and its
     /// ignore-case flag when the sorted property is a `String` (lower-casing it); the flag is
-    /// ignored on other types.
+    /// ignored on other types. An order made with [JpaSort#unsafe] is trusted server-side code, not
+    /// a client request: it is not checked against the whitelist and is resolved by spring data as
+    /// an entity property path or expression.
     ///
     /// @param root the query root
     /// @param builder the criteria builder
@@ -76,6 +110,9 @@ public class Sorters {
     /// @throws InvalidSortRequest when the sorter is not whitelisted
     @SuppressWarnings("unchecked")
     public static Order order(Root<?> root, CriteriaBuilder builder, Sort.Order requested, Map<String, Traversal> allowed) {
+        if (requested instanceof JpaSort.JpaOrder jpaOrder && jpaOrder.isUnsafe()) {
+            return QueryUtils.toOrders(Sort.by(requested), root, builder).getFirst();
+        }
         final String name = requested.getProperty();
         final Traversal traversal = allowed.get(name);
         if (traversal == null) {

@@ -187,10 +187,26 @@ metamodel.
 
 Every `Sort` that reaches a `WhitelistFilteringRepository` is validated against the
 `@Sortable` names: the `FilterRequest` endpoints, plain `findAll(Sort)`/`findAll(Pageable)`
-inherited from `SimpleJpaRepository`, and `Specification`-based queries all pass through the
-same base class, so even a server-built `Sort.by("name")` must use whitelisted sorter names.
-Use the `@Sortable` name in the `Sort` object (`Sort.by("sortByName")`) or sort through a
-`Specification` instead.
+inherited from `SimpleJpaRepository`, `Specification`-based and query-by-example queries, and
+the fluent `findBy(spec, q -> ...)`/`findBy(example, q -> ...)` queries (`sortBy`, and the
+`Pageable` given to `page`/`slice`) all pass through the same base class, so even a
+server-built `Sort.by("name")` must use whitelisted sorter names. Use the `@Sortable` name in
+the `Sort` object (`Sort.by("sortByName")`) or sort through a `Specification` instead.
+
+Spring Data builds the fluent queries by itself, by entity property: there, each sorter name is
+translated to its `@Sortable` path, and the sort joins are Spring Data's own, so a
+`@FilterTraversal` join type override on a sorter path does not apply to them.
+
+Server code that needs to sort by something that is not a sorter marks the order as trusted
+with `JpaSort.unsafe(...)`: such orders bypass the whitelist in every method, and can be mixed
+with sorter names in the same `Sort`.
+
+```java
+persons.findAll(fr, PageRequest.of(0, 20, Sort.by("byName").and(JpaSort.unsafe("createdAt"))));
+```
+
+`JpaSort.unsafe` also accepts expressions such as `LENGTH(name)`: never build one from client
+input.
 
 **Derived query methods are outside the whitelist.** A `findByName(name, Sort)` on a
 whitelist repository is implemented by Spring Data query derivation and never passes through

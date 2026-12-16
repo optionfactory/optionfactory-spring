@@ -13,16 +13,20 @@ import java.util.stream.Stream;
 import net.optionfactory.spring.data.jpa.filtering.WhitelistFilteringRepository.SessionPolicy;
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Filters.Traversal;
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Repositories;
+import net.optionfactory.spring.data.jpa.filtering.filters.spi.Sorters;
 import org.hibernate.jpa.AvailableHints;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Example;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery;
 import org.springframework.data.jpa.repository.support.JpaEntityInformation;
 import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
+import org.springframework.data.repository.query.FluentQuery.FetchableFluentQuery;
 
 /// The repository base class installed by [EnableJpaWhitelistFilteringRepositories], implementing
 /// the [WhitelistFilteringRepository] methods for the repository interfaces that declare them.
@@ -33,7 +37,9 @@ import org.springframework.data.jpa.repository.support.SimpleJpaRepository;
 /// `findAll(Pageable)` methods, is resolved against the whitelisted sorters, so a sort property is
 /// a sorter name and a property that is not one is rejected with an
 /// [net.optionfactory.spring.data.jpa.filtering.filters.spi.InvalidSortRequest]. Count queries are
-/// not sorted, and not affected.
+/// not sorted, and not affected. The fluent `findBy` queries, which spring data builds by itself,
+/// take sorter names as well. Orders made with `JpaSort.unsafe` are trusted server-side code and
+/// bypass the whitelist everywhere: they must never be built from client input.
 ///
 /// It declares no transactional behaviour: repositories join the caller's transaction, and
 /// [WhitelistFilteringRepositoryFactoryBean] rejects calls made outside one.
@@ -84,6 +90,40 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
     /// @return every matching entity, sorted
     public List<T> findAll(@Nullable Specification<T> spec, Sort sort) {
         return super.findAll(where(spec), sort);
+    }
+
+    /// Spring data builds the fluent queries itself, sorting by entity properties: the [Sort] given
+    /// to the fluent query, directly or within a [Pageable], is by whitelisted sorter names like
+    /// everywhere else, and is translated to the sorters' entity property paths.
+    ///
+    /// @param <S> the entity type of the fluent query
+    /// @param <R> the type of the result
+    /// @param spec the restriction
+    /// @param queryFunction the fluent query definition
+    /// @return the result of `queryFunction`
+    /// @throws net.optionfactory.spring.data.jpa.filtering.filters.spi.InvalidSortRequest when a
+    /// requested sorter is not whitelisted
+    @Override
+    public <S extends T, R> R findBy(Specification<T> spec, Function<? super SpecificationFluentQuery<S>, R> queryFunction) {
+        return super.<S, R>findBy(spec, query -> queryFunction.apply(new WhitelistSortingSpecificationFluentQuery<>(query, this::entityProperties)));
+    }
+
+    /// See [#findBy(Specification, Function)].
+    ///
+    /// @param <S> the entity type of the example
+    /// @param <R> the type of the result
+    /// @param example the probe
+    /// @param queryFunction the fluent query definition
+    /// @return the result of `queryFunction`
+    /// @throws net.optionfactory.spring.data.jpa.filtering.filters.spi.InvalidSortRequest when a
+    /// requested sorter is not whitelisted
+    @Override
+    public <S extends T, R> R findBy(Example<S> example, Function<FetchableFluentQuery<S>, R> queryFunction) {
+        return super.findBy(example, query -> queryFunction.apply(new WhitelistSortingFetchableFluentQuery<>(query, this::entityProperties)));
+    }
+
+    private Sort entityProperties(Sort requested) {
+        return Sorters.entityProperties(requested, getDomainClass(), allowedSorters);
     }
 
     /// See [WhitelistFilteringRepository#findOne(Specification, FilterRequest)].

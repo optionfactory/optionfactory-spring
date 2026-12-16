@@ -1,3 +1,19 @@
+# version 30.6
+
+## `data-jpa`
+
+*   [FIX] **Fluent queries honour the sort whitelist.** The `Sort` given to `findBy(spec, q -> ...)`
+    and `findBy(example, q -> ...)`, through `sortBy` or within the `Pageable` of `page`/`slice`,
+    was applied as entity properties with no whitelist check, and sorter names were rejected. It
+    now takes sorter names, as every other repository method does, and an entity property that
+    is not a sorter is rejected with an `InvalidSortRequest`. Callers sorting fluent queries by
+    entity property switch to the sorter name, or mark the order as trusted with
+    `JpaSort.unsafe(...)`.
+*   [NEW] **`JpaSort.unsafe` orders bypass the whitelist.** An order made with `JpaSort.unsafe`
+    is trusted server-side code: every repository method applies it as Spring Data does, and it
+    can follow or precede sorter names in the same `Sort`. Before, `findAll(Sort)` and the
+    `FilterRequest` methods rejected it.
+
 # version 30.5
 
 ## `data-jpa`
