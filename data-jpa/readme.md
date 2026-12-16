@@ -150,6 +150,9 @@ fetches one extra row to tell whether a next slice exists.
 Slice<Person> slice = persons.findSlice(fr, PageRequest.of(0, 20, Sort.by("byName")));
 ```
 
+`exists(fr)` tells whether anything matches without counting every match: the query stops at
+the first matching row.
+
 ## Relational Paths
 
 Property paths may cross associations (`performer.name`, `address.state.city`). The

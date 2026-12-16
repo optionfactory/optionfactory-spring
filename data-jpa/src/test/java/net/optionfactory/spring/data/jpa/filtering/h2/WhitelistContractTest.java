@@ -36,6 +36,7 @@ import org.springframework.dao.IncorrectResultSizeDataAccessException;
 import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.support.JpaEntityInformationSupport;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -212,6 +213,14 @@ public class WhitelistContractTest {
         final var cats = FilterRequest.builder().inEnum("byKind", Kind.CAT).build();
         Assertions.assertEquals(2, animals.count(cats), "two animals are cats");
         Assertions.assertEquals(4, animals.count(FilterRequest.unfiltered()), "an unfiltered count counts every animal");
+    }
+
+    @Test
+    public void existsAppliesTheFiltersAndTheBaseRestriction() {
+        final var cats = FilterRequest.builder().inEnum("byKind", Kind.CAT).build();
+        final Specification<WhitelistedAnimal> rexOnly = (root, query, cb) -> cb.equal(root.get("id"), 1L);
+        Assertions.assertTrue(animals.exists(cats), "two animals are cats");
+        Assertions.assertFalse(animals.exists(rexOnly, cats), "rex, the only animal the base restriction allows, is a dog");
     }
 
     @Test

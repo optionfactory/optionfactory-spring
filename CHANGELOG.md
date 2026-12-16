@@ -6,6 +6,9 @@
     returns a `Slice<T>` with the same filters and whitelisted sorters as `findAll(..., Pageable)`,
     without the count query: one row more than the page size is fetched to compute `hasNext()`.
     An unpaged `Pageable` returns every match in one slice.
+*   [NEW] **`exists` by filters.** `WhitelistFilteringRepository.exists([base,] filters)` tells
+    whether at least one entity matches, with a query stopping at the first matching row instead
+    of counting every match.
 
 ## `data-jpa-web`
 

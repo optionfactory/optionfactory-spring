@@ -223,6 +223,20 @@ public interface WhitelistFilteringRepository<T> {
     /// @return the number of matching entities
     long count(FilterRequest filters);
 
+    /// Cheaper than [#count(Specification, FilterRequest)] when only the presence of a match
+    /// matters: the query stops at the first matching row.
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @return whether at least one entity matches both
+    boolean exists(@Nullable Specification<T> base, FilterRequest filters);
+
+    /// Same as [#exists(Specification, FilterRequest)] with no base restriction.
+    ///
+    /// @param filters the requested filters
+    /// @return whether at least one entity matches
+    boolean exists(FilterRequest filters);
+
     /// The handle a streaming callback receives to manage the persistence context the streamed
     /// entities accumulate in.
     ///

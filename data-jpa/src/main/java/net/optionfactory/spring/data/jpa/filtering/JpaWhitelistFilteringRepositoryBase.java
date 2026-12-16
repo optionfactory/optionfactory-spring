@@ -274,6 +274,23 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
         return count(null, filters);
     }
 
+    /// See [WhitelistFilteringRepository#exists(Specification, FilterRequest)].
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @return whether at least one entity matches both
+    public boolean exists(@Nullable Specification<T> base, FilterRequest filters) {
+        return exists(where(base).and(filter(filters)));
+    }
+
+    /// See [WhitelistFilteringRepository#exists(FilterRequest)].
+    ///
+    /// @param filters the requested filters
+    /// @return whether at least one entity matches
+    public boolean exists(FilterRequest filters) {
+        return exists(null, filters);
+    }
+
     /// Builds every select query, and only those: count queries are built elsewhere. The requested
     /// sort is turned into a specification resolving whitelisted sorters, combined after `spec`,
     /// and `Sort.unsorted()` is passed down so that spring data does not apply the sort a second
