@@ -1,3 +1,18 @@
+# version 30.5
+
+## `data-jpa`
+
+*   [NEW] **Filtered slices.** `WhitelistFilteringRepository.findSlice([base,] filters, pageable)`
+    returns a `Slice<T>` with the same filters and whitelisted sorters as `findAll(..., Pageable)`,
+    without the count query: one row more than the page size is fetched to compute `hasNext()`.
+    An unpaged `Pageable` returns every match in one slice.
+
+## `data-jpa-web`
+
+*   [NEW] **`SliceMixin`.** Registered on `Slice.class`, it writes a slice as
+    `{"data":[...],"last":false}`, as `PageMixin` does for a page. Registered together with
+    `PageMixin`, a `Page` is still written as `{"data":[...],"size":N}`.
+
 # version 30.3
 
 ## `metrics`

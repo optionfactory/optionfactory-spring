@@ -65,3 +65,24 @@ Page instances will be serialized as:
     "size": 10
 }
 ```
+
+### SliceMixin
+
+`SliceMixin` does the same for a `Slice`, such as the one returned by `findSlice`. Register it
+next to `PageMixin`: a `Page` is also a `Slice`, and is still written as above.
+
+```java
+JsonMapper mapper = JsonMapper.builder()
+    .addMixIn(Slice.class, SliceMixin.class)
+    .addMixIn(Page.class, PageMixin.class)
+    .build();
+```
+
+Slice instances will be serialized as:
+
+```json
+{
+    "data": [...],
+    "last": false
+}
+```

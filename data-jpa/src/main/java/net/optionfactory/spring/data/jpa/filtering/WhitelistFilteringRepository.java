@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
@@ -82,6 +83,23 @@ public interface WhitelistFilteringRepository<T> {
     /// @param pageable the requested page, sorted by whitelisted sorter names
     /// @return the requested page of the matching entities
     Page<T> findAll(FilterRequest filters, Pageable pageable);
+
+    /// Like [#findAll(Specification, FilterRequest, Pageable)], without the count query: one more
+    /// entity than the page size is fetched to tell whether a next slice exists. An unpaged
+    /// [Pageable] returns every match in a single slice.
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @param pageable the requested slice, sorted by whitelisted sorter names
+    /// @return the requested slice of the matching entities
+    Slice<T> findSlice(@Nullable Specification<T> base, FilterRequest filters, Pageable pageable);
+
+    /// Same as [#findSlice(Specification, FilterRequest, Pageable)] with no base restriction.
+    ///
+    /// @param filters the requested filters
+    /// @param pageable the requested slice, sorted by whitelisted sorter names
+    /// @return the requested slice of the matching entities
+    Slice<T> findSlice(FilterRequest filters, Pageable pageable);
 
     /// Orders defined by the `base` specification on the query come first, followed by the
     /// requested ones.

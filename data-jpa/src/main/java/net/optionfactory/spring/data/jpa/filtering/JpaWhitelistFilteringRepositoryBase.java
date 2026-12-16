@@ -17,6 +17,8 @@ import org.hibernate.jpa.AvailableHints;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.support.JpaEntityInformation;
@@ -208,6 +210,34 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
     /// @return the requested page of the matching entities
     public Page<T> findAll(FilterRequest filters, Pageable pageable) {
         return findAll(null, filters, pageable);
+    }
+
+    /// See [WhitelistFilteringRepository#findSlice(Specification, FilterRequest, Pageable)].
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @param pageable the requested slice, sorted by whitelisted sorter names
+    /// @return the requested slice of the matching entities
+    public Slice<T> findSlice(@Nullable Specification<T> base, FilterRequest filters, Pageable pageable) {
+        final var query = getQuery(where(base).and(filter(filters)), getDomainClass(), pageable.getSort());
+        if (pageable.isUnpaged()) {
+            return new SliceImpl<>(query.getResultList(), pageable, false);
+        }
+        query.setFirstResult(Math.toIntExact(pageable.getOffset()));
+        query.setMaxResults(pageable.getPageSize() + 1);
+        final List<T> fetched = query.getResultList();
+        final boolean hasNext = fetched.size() > pageable.getPageSize();
+        final List<T> content = hasNext ? fetched.subList(0, pageable.getPageSize()) : fetched;
+        return new SliceImpl<>(content, pageable, hasNext);
+    }
+
+    /// See [WhitelistFilteringRepository#findSlice(FilterRequest, Pageable)].
+    ///
+    /// @param filters the requested filters
+    /// @param pageable the requested slice, sorted by whitelisted sorter names
+    /// @return the requested slice of the matching entities
+    public Slice<T> findSlice(FilterRequest filters, Pageable pageable) {
+        return findSlice(null, filters, pageable);
     }
 
     /// See [WhitelistFilteringRepository#findAll(Specification, FilterRequest)].

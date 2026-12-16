@@ -143,6 +143,13 @@ apply (e.g. tenant scoping):
 persons.findAll(tenantScope, fr, Pageable.ofSize(20));
 ```
 
+`findSlice` returns a `Slice<T>` instead of a `Page<T>`: it skips the count query and
+fetches one extra row to tell whether a next slice exists.
+
+```java
+Slice<Person> slice = persons.findSlice(fr, PageRequest.of(0, 20, Sort.by("byName")));
+```
+
 ## Relational Paths
 
 Property paths may cross associations (`performer.name`, `address.state.city`). The
