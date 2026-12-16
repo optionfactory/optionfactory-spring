@@ -13,6 +13,12 @@
     is trusted server-side code: every repository method applies it as Spring Data does, and it
     can follow or precede sorter names in the same `Sort`. Before, `findAll(Sort)` and the
     `FilterRequest` methods rejected it.
+*   [NEW] **Keyset scrolling.** `WhitelistFilteringRepository.findWindow([base,] filters, sort,
+    limit, position)` returns a `Window<T>` by keyset or offset position (decision 0021). The
+    `ORDER BY`, the condition and the keys use the same sorter expressions as `findAll`, joins and
+    `@FilterTraversal` overrides included, with the id attributes appended as tie-breaker; nulls
+    are placed as the database places them. Keys are named by sorter; a position whose keys do
+    not match the sort, or do not convert to the sorted types, is an `InvalidSortRequest`.
 
 # version 30.5
 

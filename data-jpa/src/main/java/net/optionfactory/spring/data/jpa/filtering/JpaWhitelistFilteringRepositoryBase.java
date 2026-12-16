@@ -3,6 +3,7 @@ package net.optionfactory.spring.data.jpa.filtering;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,14 +15,20 @@ import net.optionfactory.spring.data.jpa.filtering.WhitelistFilteringRepository.
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Filters.Traversal;
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Repositories;
 import net.optionfactory.spring.data.jpa.filtering.filters.spi.Sorters;
+import org.hibernate.engine.spi.SessionFactoryImplementor;
 import org.hibernate.jpa.AvailableHints;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Example;
+import org.springframework.data.domain.KeysetScrollPosition;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.OffsetScrollPosition;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Window;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor.SpecificationFluentQuery;
 import org.springframework.data.jpa.repository.support.JpaEntityInformation;
@@ -51,6 +58,7 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
     private final Map<String, Filter> allowedFilters;
     private final Map<String, Traversal> allowedSorters;
     private final EntityManager entityManager;
+    private final KeysetWindowQuery<T> keysetWindows;
 
     /// Called by spring data for each repository.
     ///
@@ -67,6 +75,10 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
         this.entityManager = em;
         this.allowedFilters = Repositories.allowedFilters(ei, em);
         this.allowedSorters = Repositories.allowedSorters(ei, em);
+        final var idAttributeNames = new ArrayList<String>();
+        ei.getIdAttributeNames().forEach(idAttributeNames::add);
+        final var nullOrdering = em.getEntityManagerFactory().unwrap(SessionFactoryImplementor.class).getJdbcServices().getDialect().getNullOrdering();
+        this.keysetWindows = new KeysetWindowQuery<>(em, ei.getJavaType(), allowedSorters, idAttributeNames, nullOrdering);
     }
 
     private static <T> Specification<T> where(@Nullable Specification<T> spec) {
@@ -269,6 +281,49 @@ public class JpaWhitelistFilteringRepositoryBase<T, ID extends Serializable> ext
         final boolean hasNext = fetched.size() > pageable.getPageSize();
         final List<T> content = hasNext ? fetched.subList(0, pageable.getPageSize()) : fetched;
         return new SliceImpl<>(content, pageable, hasNext);
+    }
+
+    /// See [WhitelistFilteringRepository#findWindow(Specification, FilterRequest, Sort, Limit, ScrollPosition)].
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @param sort the requested order, by whitelisted sorter names
+    /// @param limit the most entities in the window
+    /// @param position where the window starts
+    /// @return the window of the matching entities
+    public Window<T> findWindow(@Nullable Specification<T> base, FilterRequest filters, Sort sort, Limit limit, ScrollPosition position) {
+        final Specification<T> spec = where(base).and(filter(filters));
+        return switch (position) {
+            case KeysetScrollPosition keyset ->
+                keysetWindows.window(spec, sort, limit, keyset);
+            case OffsetScrollPosition offset ->
+                offsetWindow(spec, sort, limit, offset);
+            default ->
+                throw new IllegalArgumentException(String.format("unsupported scroll position %s", position));
+        };
+    }
+
+    /// See [WhitelistFilteringRepository#findWindow(FilterRequest, Sort, Limit, ScrollPosition)].
+    ///
+    /// @param filters the requested filters
+    /// @param sort the requested order, by whitelisted sorter names
+    /// @param limit the most entities in the window
+    /// @param position where the window starts
+    /// @return the window of the matching entities
+    public Window<T> findWindow(FilterRequest filters, Sort sort, Limit limit, ScrollPosition position) {
+        return findWindow(null, filters, sort, limit, position);
+    }
+
+    private Window<T> offsetWindow(Specification<T> spec, Sort sort, Limit limit, OffsetScrollPosition position) {
+        final var query = getQuery(spec, getDomainClass(), sort);
+        query.setFirstResult(Math.toIntExact(position.isInitial() ? 0 : position.getOffset() + 1));
+        if (limit.isLimited()) {
+            query.setMaxResults(limit.max() + 1);
+        }
+        final List<T> fetched = query.getResultList();
+        final boolean hasNext = limit.isLimited() && fetched.size() > limit.max();
+        final List<T> content = hasNext ? fetched.subList(0, limit.max()) : fetched;
+        return Window.from(content, position.positionFunction(), hasNext);
     }
 
     /// See [WhitelistFilteringRepository#findSlice(FilterRequest, Pageable)].

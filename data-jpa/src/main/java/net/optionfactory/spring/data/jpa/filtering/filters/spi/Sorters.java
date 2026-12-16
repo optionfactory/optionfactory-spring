@@ -108,22 +108,35 @@ public class Sorters {
     /// @param allowed the whitelisted sorters, by name
     /// @return the query order
     /// @throws InvalidSortRequest when the sorter is not whitelisted
-    @SuppressWarnings("unchecked")
     public static Order order(Root<?> root, CriteriaBuilder builder, Sort.Order requested, Map<String, Traversal> allowed) {
         if (requested instanceof JpaSort.JpaOrder jpaOrder && jpaOrder.isUnsafe()) {
             return QueryUtils.toOrders(Sort.by(requested), root, builder).getFirst();
         }
+        final Expression<?> expression = expression(root, builder, requested, allowed);
+        final Nulls nulls = nulls(requested.getNullHandling());
+        return requested.isAscending() ? builder.asc(expression, nulls) : builder.desc(expression, nulls);
+    }
+
+    /// The expression a whitelisted sorter sorts by: its path, lower-cased when the order ignores
+    /// case and the path is a `String`.
+    ///
+    /// @param root the query root
+    /// @param builder the criteria builder
+    /// @param requested the requested order, by sorter name
+    /// @param allowed the whitelisted sorters, by name
+    /// @return the sorted expression
+    /// @throws InvalidSortRequest when the sorter is not whitelisted
+    @SuppressWarnings("unchecked")
+    public static Expression<?> expression(Root<?> root, CriteriaBuilder builder, Sort.Order requested, Map<String, Traversal> allowed) {
         final String name = requested.getProperty();
         final Traversal traversal = allowed.get(name);
         if (traversal == null) {
             throw new InvalidSortRequest(name, root.getJavaType(), "sorter not configured in root object");
         }
         final Path<?> path = Filters.path(root, name, traversal);
-        final Expression<?> expression = requested.isIgnoreCase() && String.class.equals(path.getJavaType())
+        return requested.isIgnoreCase() && String.class.equals(path.getJavaType())
                 ? builder.lower((Expression<String>) path)
                 : path;
-        final Nulls nulls = nulls(requested.getNullHandling());
-        return requested.isAscending() ? builder.asc(expression, nulls) : builder.desc(expression, nulls);
     }
 
     private static Nulls nulls(Sort.NullHandling nullHandling) {

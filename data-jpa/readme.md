@@ -153,6 +153,19 @@ Slice<Person> slice = persons.findSlice(fr, PageRequest.of(0, 20, Sort.by("byNam
 `exists(fr)` tells whether anything matches without counting every match: the query stops at
 the first matching row.
 
+`findWindow` scrolls by keyset (decision 0021): each window carries the position to continue
+from, made of the keys of its rows, named by sorter, plus the id as tie-breaker.
+
+```java
+Window<Person> window = persons.findWindow(fr, Sort.by("byName"), Limit.of(20), ScrollPosition.keyset());
+Window<Person> following = persons.findWindow(fr, Sort.by("byName"), Limit.of(20), window.positionAt(window.size() - 1));
+```
+
+Nulls are placed where `findAll` places them, `NATIVE` included. Offset positions
+(`ScrollPosition.offset()`) work too. A keyset position is rejected when the base
+specification adds its own orders, or the sort has `JpaSort.unsafe` orders: the keys cannot
+cover them, so scroll those by offset.
+
 ## Relational Paths
 
 Property paths may cross associations (`performer.name`, `address.state.city`). The

@@ -8,10 +8,13 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.ScrollPosition;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Window;
 import org.springframework.data.jpa.domain.Specification;
 
 /// Repository methods searching, counting and streaming entities by the filters and sorters
@@ -93,6 +96,41 @@ public interface WhitelistFilteringRepository<T> {
     /// @param pageable the requested slice, sorted by whitelisted sorter names
     /// @return the requested slice of the matching entities
     Slice<T> findSlice(@Nullable Specification<T> base, FilterRequest filters, Pageable pageable);
+
+    /// Scrolls the matching entities by keyset or by offset (decision 0021).
+    ///
+    /// A keyset position carries the keys of the row the window starts after, named by sorter, plus
+    /// the id attributes, which are appended to `sort` as tie-breaker; the position of each element
+    /// of the returned window continues from it, in the same direction. A backward position returns
+    /// the rows before its keys, in the requested order. `NATIVE` null handling places nulls where
+    /// the database does, as in `findAll`. Keyset scrolling rejects with an
+    /// [IllegalArgumentException] a base specification adding its own orders and
+    /// `JpaSort.unsafe` orders, as the keys cannot cover them: scroll those by offset.
+    ///
+    /// An offset position is the index of the last element already read, as spring data defines
+    /// it. An unlimited `limit` returns every remaining match in one window.
+    ///
+    /// @param base a restriction always applied, or `null` for none
+    /// @param filters the requested filters
+    /// @param sort the requested order, by whitelisted sorter names
+    /// @param limit the most entities in the window
+    /// @param position where the window starts: `ScrollPosition.keyset()` or
+    /// `ScrollPosition.offset()` for the first one
+    /// @return the window of the matching entities
+    /// @throws net.optionfactory.spring.data.jpa.filtering.filters.spi.InvalidSortRequest when a
+    /// sorter is not whitelisted or requested twice, or the keys of a keyset position do not match
+    /// the requested sort or cannot be converted to the sorted types
+    Window<T> findWindow(@Nullable Specification<T> base, FilterRequest filters, Sort sort, Limit limit, ScrollPosition position);
+
+    /// Same as [#findWindow(Specification, FilterRequest, Sort, Limit, ScrollPosition)] with no
+    /// base restriction.
+    ///
+    /// @param filters the requested filters
+    /// @param sort the requested order, by whitelisted sorter names
+    /// @param limit the most entities in the window
+    /// @param position where the window starts
+    /// @return the window of the matching entities
+    Window<T> findWindow(FilterRequest filters, Sort sort, Limit limit, ScrollPosition position);
 
     /// Same as [#findSlice(Specification, FilterRequest, Pageable)] with no base restriction.
     ///

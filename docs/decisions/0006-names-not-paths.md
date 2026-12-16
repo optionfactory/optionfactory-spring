@@ -19,8 +19,10 @@ Each one binds a client-facing name to a server-side path (`@TextCompare`,
 `@InEnum`, `@InList`, `@TextSearch`, `@Filterable`, `@Sortable`). A request
 carries names only; a name that is not declared is rejected. A `FilterRequest`
 is a conjunction: no `OR`, no nesting, each filter at most once. Sorts, server
-built ones included, use `@Sortable` names. Everything is resolved against the
-JPA metamodel when the repository is built (0007).
+built ones included, use `@Sortable` names; the only exception is an order the
+server marks as trusted with `JpaSort.unsafe`, which is never built from a
+request. Everything is resolved against the JPA metamodel when the repository
+is built (0007).
 
 Server-side expressiveness is not limited: a base `Specification` applies any
 condition to every query (tenant scoping, soft deletes), and `@Filterable`
