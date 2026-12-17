@@ -58,6 +58,15 @@ public class ValuesTest {
     }
 
     @Test
+    public void numbersSpanningThousandsOfDigitsAreRejectedRequests() {
+        Assertions.assertEquals(new BigDecimal("1e1000"), Values.convert("f", null, "1e1000", BigDecimal.class), "an exponent within the limit is accepted");
+        Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "1e1001", BigDecimal.class), "an exponent beyond the limit is rejected");
+        Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "1e100000000", Number.class), "a plain Number reads as a BigDecimal and is limited too");
+        Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "1e-1001", BigDecimal.class), "a negative exponent beyond the limit is rejected");
+        Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "9".repeat(1001), BigInteger.class), "a digit string beyond the limit is rejected before parsing");
+    }
+
+    @Test
     public void unsupportedTargetsAreRejectedRequests() {
         Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "1", AtomicLong.class), "a Number type NumberUtils cannot parse is rejected");
         Assertions.assertThrows(InvalidFilterRequest.class, () -> Values.convert("f", null, "1", Object.class), "a non numeric, non textual target is rejected");

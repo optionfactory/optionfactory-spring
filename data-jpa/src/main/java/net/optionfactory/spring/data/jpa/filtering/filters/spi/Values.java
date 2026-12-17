@@ -1,6 +1,7 @@
 package net.optionfactory.spring.data.jpa.filtering.filters.spi;
 
 import jakarta.persistence.criteria.Root;
+import java.math.BigDecimal;
 import org.springframework.util.NumberUtils;
 
 /// Conversions of the string values a client sends to the types of the filtered properties.
@@ -13,6 +14,11 @@ public interface Values {
     /// numeric types, `BigInteger` and `BigDecimal` (a plain `Number` reading as a `BigDecimal`),
     /// parsed with spring's `NumberUtils.parseNumber`, which drops any whitespace and accepts the
     /// `0x` hex notation for the integral types.
+    ///
+    /// A value for a boxed numeric type is at most 1000 characters long, and a `BigDecimal` has a
+    /// scale within ±1000: parsing a longer digit string takes time quadratic in its length, and a
+    /// short value with a large exponent (`1e100000000`) expands to millions of digits wherever it
+    /// is rounded, added to or bound as a query parameter.
     ///
     /// Every failure is reported as an [InvalidFilterRequest]: the value comes from the request, so a
     /// malformed one is a bad request, not a bug. Letting the underlying `NumberFormatException` or
@@ -40,8 +46,14 @@ public interface Values {
         }
         try {
             if (Number.class.isAssignableFrom(target)) {
+                if (value.length() > 1000) {
+                    throw new InvalidFilterRequest(filterName, root, String.format("a number of %d characters exceeds the limit of 1000", value.length()));
+                }
                 @SuppressWarnings("unchecked")
                 final var a = NumberUtils.parseNumber(value, (Class<? extends Number>) target);
+                if (a instanceof BigDecimal decimal && Math.abs(decimal.scale()) > 1000) {
+                    throw new InvalidFilterRequest(filterName, root, String.format("the scale of '%s' exceeds the limit of ±1000", value));
+                }
                 return a;
             }
             if (byte.class.isAssignableFrom(target)) {

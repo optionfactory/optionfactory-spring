@@ -2,6 +2,12 @@
 
 ## `data-jpa`
 
+*   [FIX] **Filter values cannot span thousands of digits.** A value for a boxed numeric type,
+    `BigInteger` and `BigDecimal` included, longer than 1000 characters, or a `BigDecimal` with a
+    scale beyond ±1000, is now an `InvalidFilterRequest` (`400`). Before, a value such as
+    `1e100000000` in a `NumberCompare` or `InList` filter on a `BigDecimal` property reached the
+    database: H2 spent minutes expanding it, the MySQL driver built a 100 MB query, and Postgres
+    rejected it as a `500`. Only requests with such values are affected.
 *   [FIX] **Fluent queries honour the sort whitelist.** The `Sort` given to `findBy(spec, q -> ...)`
     and `findBy(example, q -> ...)`, through `sortBy` or within the `Pageable` of `page`/`slice`,
     was applied as entity properties with no whitelist check, and sorter names were rejected. It
