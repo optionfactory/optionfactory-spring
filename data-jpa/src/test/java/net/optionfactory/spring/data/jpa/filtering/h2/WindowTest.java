@@ -5,10 +5,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.optionfactory.spring.data.jpa.filtering.FilterRequest;
 import net.optionfactory.spring.data.jpa.filtering.WhitelistFilteringRepository;
 import net.optionfactory.spring.data.jpa.filtering.filters.Sortable;
@@ -39,11 +42,19 @@ public class WindowTest {
         public String name;
     }
 
+    public enum Size {
+        SMALL, LARGE
+    }
+
     @Entity
     @TextCompare(name = "byKind", path = "kind")
     @Sortable(name = "byRank", path = "rank")
     @Sortable(name = "byKeeper", path = "keeper.name")
     @Sortable(name = "byWeight", path = "weight")
+    @Sortable(name = "bySize", path = "size")
+    @Sortable(name = "byBorn", path = "born")
+    @Sortable(name = "byAdopted", path = "adopted")
+    @Sortable(name = "byChip", path = "chip")
     @Sortable(name = "byId", path = "id")
     public static class WindowedAnimal {
 
@@ -52,6 +63,10 @@ public class WindowTest {
         public String kind;
         public Integer rank;
         public BigDecimal weight;
+        public Size size;
+        public Instant born;
+        public LocalDate adopted;
+        public UUID chip;
         @ManyToOne
         public WindowedKeeper keeper;
     }
@@ -152,6 +167,38 @@ public class WindowTest {
     }
 
     @Test
+    public void keysInTheFormOfACursorContinueFromTheSameRow() {
+        final List<Sort> sorts = List.of(
+                Sort.by("bySize", "byBorn"),
+                Sort.by(Sort.Order.desc("byAdopted")),
+                Sort.by("byChip"),
+                Sort.by("byWeight")
+        );
+        for (Sort sort : sorts) {
+            final var scrolled = new ArrayList<Long>();
+            ScrollPosition position = ScrollPosition.keyset();
+            Window<WindowedAnimal> window;
+            do {
+                window = animals.findWindow(cats, sort, Limit.of(2), position);
+                window.forEach(a -> scrolled.add(a.id));
+                if (!window.isEmpty()) {
+                    final var plain = new LinkedHashMap<String, Object>();
+                    ((KeysetScrollPosition) window.positionAt(window.size() - 1)).getKeys().forEach((name, value) -> plain.put(name, switch (value) {
+                        case null -> null;
+                        case Long id -> Math.toIntExact(id);
+                        case Number number -> number;
+                        case Enum<?> constant -> constant.name();
+                        default -> value.toString();
+                    }));
+                    position = ScrollPosition.forward(plain);
+                }
+            } while (window.hasNext());
+            final var expected = animals.findAll(cats, sort.and(Sort.by("byId"))).stream().map(a -> a.id).toList();
+            Assertions.assertEquals(expected, scrolled, "keys written as a cursor writes them scroll by " + sort + " as typed keys do");
+        }
+    }
+
+    @Test
     public void keysSpanningThousandsOfDigitsAreRejected() {
         final Sort sort = Sort.by("byWeight");
         Assertions.assertDoesNotThrow(() -> animals.findWindow(cats, sort, Limit.of(2), ScrollPosition.forward(Map.of("byWeight", new BigDecimal("1e1000"), "id", 1L))), "a scale within the limit is accepted");
@@ -182,6 +229,11 @@ public class WindowTest {
         animal.kind = kind;
         animal.rank = rank;
         animal.keeper = keeper;
+        animal.weight = new BigDecimal("1.25").multiply(BigDecimal.valueOf(id % 3));
+        animal.size = id % 2 == 0 ? Size.LARGE : Size.SMALL;
+        animal.born = Instant.parse("2020-01-01T00:00:00.123456Z").plusSeconds(id % 3 * 3600);
+        animal.adopted = LocalDate.of(2024, 1, 1).plusDays(id % 4);
+        animal.chip = UUID.nameUUIDFromBytes(new byte[]{(byte) id});
         return animal;
     }
 }
