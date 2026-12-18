@@ -57,13 +57,42 @@ limit, position)` returns a `Window<T>`.
 - `Limit` bounds the window, as in spring data's scrolling; an unlimited one
   returns every match in a single window.
 
-In `data-jpa-web`, a position travels as an opaque cursor: base64url of a JSON
-holding the keys and direction, or the offset. One jackson serializer and
-deserializer pair owns the format; a `ScrollPosition` controller parameter is
-resolved from the `cursor` request parameter, initial keyset when absent; a
-`Window` is written as `data`, `last` and the `next` cursor. The cursor is not
-signed: a tampered one moves the client within its own filtered results, as
-the base restriction and the filters apply to every request.
+Numeric keys are limited as filter values are, to 1000 characters and a
+`BigDecimal` scale within ±1000: spring's conversion to an integral type and
+some databases expand a value such as `1e100000000` to all its digits, which
+takes minutes or hundreds of megabytes.
+
+In `data-jpa-web`, a position travels as a cursor in the `cursor` request
+parameter.
+
+- The format is ours: a json object holding the keys by name and the direction
+  (`{"k":{"byName":"ada","id":7},"d":"F"}`), or the offset (`{"o":41}`). Key
+  values are plain json: numbers, booleans and strings, enums by name,
+  `java.time` values and UUIDs as their ISO text. `findWindow` converts them
+  back to the sorted types, so the format does not depend on the application's
+  jackson configuration.
+- How those bytes become the text of the cursor is a `CursorEnvelope`, which
+  the application passes explicitly; there is no default. `CursorEnvelope.plain()`
+  writes them as base64url, readable and editable by the client. An envelope
+  that encrypts and authenticates, such as one over json-message-authentication,
+  makes the cursor opaque. The library depends on no cryptography.
+- A `ScrollPosition` controller parameter is resolved from `cursor`, as the
+  initial keyset position when absent. A cursor that is malformed, or that the
+  envelope rejects (altered, expired), is an `InvalidSortRequest` naming the
+  parameter, answered `400` (0007).
+- A `Window` is written as `data`, `last` and, while a window follows, the
+  `next` cursor.
+
+What a cursor exposes decides the envelope. A readable cursor shows the sort
+values of the last row of each window and the id appended as tie-breaker. An
+editable cursor is a range filter on the sorted fields: a client writing
+`{"k":{"byScore":500,"id":0},"d":"F"}` learns which of its rows score above 500,
+and narrowing the value finds each score. Both matter only for sorters on fields
+the client does not see otherwise, and for ids kept private; rows outside the
+base restriction and the filters stay out of reach either way. Signing alone
+was set aside: it stops the editing but leaves those values readable.
+Encrypting with AES-GCM under random nonces was set aside too: a key must be
+replaced after 2^32 cursors.
 
 ## Consequences
 
@@ -77,4 +106,10 @@ the base restriction and the filters apply to every request.
 - Trusted `JpaSort.unsafe` orders scroll by offset, or through the fluent
   query.
 - No `previous` cursor: a window does not know where its request started, so it
-  cannot tell whether one exists.
+  cannot tell whether one exists. A client going back reuses the cursors it
+  was given.
+- With `CursorEnvelope.plain()`, a sorter exposed to a client must be on a field
+  that client may see, and the ids are visible in the cursors.
+- An envelope with keys or a validity invalidates the cursors in circulation
+  when the keys change or the validity runs out: the client gets a `400` and
+  starts over from the first window.
