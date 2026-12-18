@@ -1,3 +1,17 @@
+# version 30.9
+
+## `context-web`
+
+*   [NEW] **`ApiMessageConverters` declares the formats an api answers in.** Spring 7 adds a
+    server message converter for every format whose library is on the classpath, and a
+    `configureMessageConverters(ServerBuilder)` that only sets the json converter keeps them: with
+    `jackson-dataformat-xml`, which `upstream` brings, an api answers in xml a client preferring
+    it, a browser included. `ApiMessageConverters.configurer(builder, jsonMapper).configure()`
+    replaces the final list with `byte[]`, `String`, form, `Resource`, `ResourceRegion`,
+    multipart and json through the given mapper, whatever the classpath and spring boot's
+    customizers add; `.text(converter)` replaces the `String` converter. `context-web` now depends
+    on `jackson-databind`.
+
 # version 30.8
 
 ## Dependencies

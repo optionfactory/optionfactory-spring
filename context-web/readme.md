@@ -1,6 +1,7 @@
 # optionfactory-spring/context-web
 
-Spring MVC configuration with direct field access binding and a custom locale resolver.
+Spring MVC configuration: direct field access binding, a custom locale resolver, and the message
+converters an api answers with.
 
 ## Maven
 
@@ -52,4 +53,37 @@ The costs:
 It can be dropped once every type bound from request parameters is a record or a JavaBean; types
 read only from json bodies do not count. See [ADR 0011](../docs/decisions/0011-field-binding.md).
 
+### ApiMessageConverters
 
+Spring starts the server message converters from defaults that depend on the classpath: one
+converter for each format whose library is present. A library arriving transitively adds a format
+to every api: `jackson-dataformat-xml` comes with `upstream`, and an api then answers in xml a
+client that prefers it, a browser's `Accept` header included. Spring boot's customizers set
+converters on the same builder as well.
+
+`ApiMessageConverters` replaces the final list, after the defaults, the other configurers and the
+customizers, with `byte[]`, `String`, form data, `Resource`, `ResourceRegion` (range requests),
+multipart, and json through the application's mapper:
+
+```java
+@Configuration
+public class WebConfig implements WebMvcConfigurer {
+
+    @Override
+    public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+        ApiMessageConverters.configurer(builder, jsonMapper)
+                .configure();
+    }
+}
+```
+
+The `String` converter writes any media type in ISO-8859-1; `.text(converter)` replaces it, to
+restrict it to `text/plain` or change its charset:
+
+```java
+final var textPlain = new StringHttpMessageConverter(StandardCharsets.UTF_8);
+textPlain.setSupportedMediaTypes(List.of(MediaType.TEXT_PLAIN));
+ApiMessageConverters.configurer(builder, jsonMapper)
+        .text(textPlain)
+        .configure();
+```
