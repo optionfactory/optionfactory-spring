@@ -21,6 +21,7 @@ import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
 import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 import org.apache.hc.core5.http.ConnectionReuseStrategy;
+import org.apache.hc.core5.http.HttpHeaders;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.SocketConfig;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +60,8 @@ public class HcRequestFactories {
     ///
     /// Every built factory owns a new connection pool.
     public static class Builder {
+
+        private static final String NO_USER_AGENT = Builder.class.getName() + ".no-user-agent";
 
         private final List<Consumer<SocketConfig.Builder>> socketConfigCustomizers = new ArrayList<>();
         private final List<Consumer<ConnectionConfig.Builder>> connectionConfigCustomizers = new ArrayList<>();
@@ -236,11 +239,11 @@ public class HcRequestFactories {
             return clientBuilder(c -> c.disableCookieManagement());
         }
 
-        /// Disables the default `User-Agent` header.
+        /// Disables the default `User-Agent` header: a request sends none unless it sets its own.
         ///
         /// @return this builder
         public Builder disableDefaultUserAgent() {
-            return clientBuilder(c -> c.disableDefaultUserAgent());
+            return clientBuilder(Builder::withoutDefaultUserAgent);
         }
 
         /// Disables following redirects: `3xx` responses reach the client.
@@ -332,7 +335,7 @@ public class HcRequestFactories {
                         cb.disableCookieManagement();
                     }
                     if (conf.disableDefaultUserAgent()) {
-                        cb.disableDefaultUserAgent();
+                        withoutDefaultUserAgent(cb);
                     }
                     if (conf.disableRedirectHandling()) {
                         cb.disableRedirectHandling();
@@ -348,6 +351,22 @@ public class HcRequestFactories {
                     }
                 };
             };
+        }
+
+        /// HttpClient 5.7 made `HttpClientBuilder.disableDefaultUserAgent()` a no-op: its own
+        /// `User-Agent` is added to every request that has none. The first interceptor notes that a
+        /// request had none, the last one removes what was added in between.
+        private static void withoutDefaultUserAgent(HttpClientBuilder cb) {
+            cb.addRequestInterceptorFirst((request, entity, context) -> {
+                if (!request.containsHeader(HttpHeaders.USER_AGENT)) {
+                    context.setAttribute(NO_USER_AGENT, Boolean.TRUE);
+                }
+            });
+            cb.addRequestInterceptorLast((request, entity, context) -> {
+                if (context.getAttribute(NO_USER_AGENT) != null) {
+                    request.removeHeaders(HttpHeaders.USER_AGENT);
+                }
+            });
         }
 
         private static int poolSize(Expressions expressions, String value, Expressions.Type type) {

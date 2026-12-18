@@ -5,6 +5,7 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.UnrecoverableKeyException;
+import java.util.function.Function;
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLContext;
 import org.apache.hc.client5.http.ssl.DefaultClientTlsStrategy;
@@ -14,6 +15,7 @@ import org.apache.hc.client5.http.ssl.TlsSocketStrategy;
 import org.apache.hc.core5.reactor.ssl.SSLBufferMode;
 import org.apache.hc.core5.ssl.PrivateKeyStrategy;
 import org.apache.hc.core5.ssl.SSLContextBuilder;
+import org.apache.hc.core5.ssl.SSLContexts;
 import org.apache.hc.core5.ssl.TrustStrategy;
 import org.jspecify.annotations.Nullable;
 
@@ -55,14 +57,22 @@ public class HcSocketStrategies {
         }
     }
 
+    /// HttpClient 5.7 stopped reading `https.protocols` and `https.cipherSuites`, and made its own
+    /// `createSystemDefault()` a synonym of [#defaults()]: they are read here instead.
+    ///
     /// @return the strategy configured by the JSSE system properties (`javax.net.ssl.*`,
-    /// `https.protocols`, `https.cipherSuites`)
+    /// `https.protocols`, `https.cipherSuites`), with JSSE hostname verification
     public static TlsSocketStrategy system() {
-        return DefaultClientTlsStrategy.createSystemDefault();
+        final Function<String, String @Nullable []> listed = property -> {
+            final String value = System.getProperty(property);
+            return value == null || value.isBlank() ? null : value.trim().split(" *, *");
+        };
+        return new DefaultClientTlsStrategy(SSLContexts.createDefault(), listed.apply("https.protocols"), listed.apply("https.cipherSuites"), SSLBufferMode.STATIC, HostnameVerificationPolicy.BUILTIN, null);
     }
 
-    /// @return the HttpComponents default strategy: the default `SSLContext` with JSSE hostname
-    /// verification, ignoring system properties
+    /// @return the HttpComponents default strategy: the JDK default `SSLContext`, which follows the
+    /// `javax.net.ssl.*` system properties, the JSSE default protocols and cipher suites, and JSSE
+    /// hostname verification
     public static TlsSocketStrategy defaults() {
         return DefaultClientTlsStrategy.createDefault();
     }
@@ -145,7 +155,8 @@ public class HcSocketStrategies {
         }
 
         /// @param hostnameVerificationPolicy who verifies the hostname; when `null`, `BOTH` if a
-        /// [#hostnameVerifier] is set, `BUILTIN` (JSSE only) otherwise
+        /// [#hostnameVerifier] is set, `BUILTIN` (JSSE only) otherwise. `CLIENT` and `BOTH` need a
+        /// [#hostnameVerifier]
         /// @return this builder
         public Builder hostnameVerificationPolicy(@Nullable HostnameVerificationPolicy hostnameVerificationPolicy) {
             this.hostnameVerificationPolicy = hostnameVerificationPolicy;
@@ -153,8 +164,8 @@ public class HcSocketStrategies {
         }
 
         /// @param hostnameVerifier the client side hostname verifier, consulted with the `CLIENT` and `BOTH`
-        /// policies; when `null`, only JSSE verifies the hostname, and only with the `BUILTIN` and `BOTH`
-        /// policies
+        /// policies, which require one; when `null`, only JSSE verifies the hostname, with the `BUILTIN`
+        /// policy
         /// @return this builder
         public Builder hostnameVerifier(@Nullable HostnameVerifier hostnameVerifier) {
             this.hostnameVerifier = hostnameVerifier;
@@ -184,6 +195,7 @@ public class HcSocketStrategies {
 
         /// @return the strategy
         /// @throws IllegalStateException when the `SSLContext` cannot be created
+        /// @throws IllegalArgumentException when the `CLIENT` or `BOTH` policy has no hostname verifier
         public TlsSocketStrategy build() {
             try {
                 return new DefaultClientTlsStrategy(inner.build(), protocols, cipherSuites, sslBufferMode, hostnameVerificationPolicy, hostnameVerifier);

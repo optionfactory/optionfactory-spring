@@ -112,7 +112,7 @@ public @interface Upstream {
         /// @return true to call `HttpClientBuilder.disableCookieManagement()`
         boolean disableCookieManagement() default false;
 
-        /// @return true to call `HttpClientBuilder.disableDefaultUserAgent()`
+        /// @return true to send no `User-Agent` header unless the request sets its own
         boolean disableDefaultUserAgent() default false;
 
         /// @return true to call `HttpClientBuilder.disableRedirectHandling()`

@@ -36,6 +36,31 @@
     `ScrollPositionCodec`, whose `CursorEnvelope` the application chooses: `CursorEnvelope.plain()`
     leaves the cursor readable and editable, an envelope of its own can encrypt it (decision 0021).
 
+## `upstream`
+
+*   [FIX] **`disableDefaultUserAgent` works again.** HttpClient 5.7 made
+    `HttpClientBuilder.disableDefaultUserAgent()` a no-op, so `@Upstream.HttpComponents(
+    disableDefaultUserAgent = true)` and `HcRequestFactories.Builder.disableDefaultUserAgent()`
+    would have sent `Apache-HttpClient/5.7`: the header httpclient adds is now removed again, and a
+    `User-Agent` the request sets is kept.
+*   [FIX] **`HcSocketStrategies.system()` reads `https.protocols` and `https.cipherSuites` again.**
+    HttpClient 5.7 stopped reading them and made its `createSystemDefault()` a synonym of
+    `createDefault()`.
+*   [DEP] **HttpClient 5.7 changes an upstream may notice.** `HcSocketStrategies.defaults()`, which
+    is also what a client with no TLS strategy uses, now follows the `javax.net.ssl.*` system
+    properties: with `javax.net.ssl.keyStore` set, it presents that client certificate. A
+    `HcSocketStrategies.builder()` with the `CLIENT` or `BOTH` hostname verification policy and
+    no hostname verifier now fails at `build()` with an `IllegalArgumentException`, where it
+    skipped the client side verification. The default retry strategy waits 1 second before
+    retrying a request that failed with an I/O error. Cookies are validated more strictly
+    (RFC 6265), and system proxy credentials are no longer sent to the origin server.
+
+## Dependencies
+
+*   [DEP] **Bumped dependencies:** spring framework 7.1.1, spring boot 4.2.1, spring security
+    7.2.1, spring data 2026.1.1, micrometer 1.18.1, httpclient5 5.7 (httpcore5 5.5.1),
+    libphonenumber 9.0.46, openhtmltopdf 1.2.9.
+
 # version 30.5
 
 ## `data-jpa`
