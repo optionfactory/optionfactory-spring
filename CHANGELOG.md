@@ -1,3 +1,13 @@
+# version 30.8
+
+## Dependencies
+
+*   [FIX] **`thymeleaf` and `log4j-api` are managed with the libraries that need them.** We
+    managed `thymeleaf-spring6` and `log4j-core` but not the `thymeleaf` core and the
+    `log4j-api` they are released with, so an application declaring another version of either
+    ran a mismatched pair. They are now managed at 3.1.7.RELEASE and 2.26.1. The versions
+    resolved by a project that only imports this BOM do not change.
+
 # version 30.7
 
 ## Dependencies

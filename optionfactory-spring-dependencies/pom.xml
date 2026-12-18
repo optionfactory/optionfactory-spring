@@ -4,7 +4,7 @@
     <parent>
         <groupId>net.optionfactory.spring</groupId>
         <artifactId>optionfactory-spring-bom</artifactId>
-        <version>30.7</version>
+        <version>30.8</version>
         <relativePath>../optionfactory-spring-bom/pom.xml</relativePath>
     </parent>
     <artifactId>optionfactory-spring-dependencies</artifactId>
@@ -144,6 +144,11 @@
             </dependency>
             <dependency>
                 <groupId>org.thymeleaf</groupId>
+                <artifactId>thymeleaf</artifactId>
+                <version>3.1.7.RELEASE</version>
+            </dependency>
+            <dependency>
+                <groupId>org.thymeleaf</groupId>
                 <artifactId>thymeleaf-spring6</artifactId>
                 <version>3.1.7.RELEASE</version>
             </dependency>
@@ -257,6 +262,11 @@
                 <groupId>org.testcontainers</groupId>
                 <artifactId>testcontainers</artifactId>
                 <version>2.0.5</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-api</artifactId>
+                <version>2.26.1</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.logging.log4j</groupId>
