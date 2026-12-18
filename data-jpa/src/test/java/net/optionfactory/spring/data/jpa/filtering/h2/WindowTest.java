@@ -5,9 +5,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,7 @@ public class WindowTest {
     @Sortable(name = "byBorn", path = "born")
     @Sortable(name = "byAdopted", path = "adopted")
     @Sortable(name = "byChip", path = "chip")
+    @Sortable(name = "byRegistered", path = "registered")
     @Sortable(name = "byId", path = "id")
     public static class WindowedAnimal {
 
@@ -67,6 +70,7 @@ public class WindowTest {
         public Instant born;
         public LocalDate adopted;
         public UUID chip;
+        public Date registered;
         @ManyToOne
         public WindowedKeeper keeper;
     }
@@ -119,7 +123,7 @@ public class WindowTest {
                 window = animals.findWindow(cats, sort, Limit.of(2), position);
                 window.forEach(a -> scrolled.add(a.id));
                 position = window.isEmpty() ? position : window.positionAt(window.size() - 1);
-            } while (window.hasNext());
+            } while (window.hasNext() && scrolled.size() <= animals.count());
             final var expected = animals.findAll(cats, sort.and(Sort.by("byId"))).stream().map(a -> a.id).toList();
             Assertions.assertEquals(expected, scrolled, "scrolling by " + sort + " visits every cat once, in findAll order with the id as tie-breaker");
         }
@@ -135,7 +139,7 @@ public class WindowTest {
             window = animals.findWindow(cats, sort, Limit.of(2), position);
             scrolled.addAll(0, window.stream().map(a -> a.id).toList());
             position = window.isEmpty() ? position : window.positionAt(0);
-        } while (window.hasNext());
+        } while (window.hasNext() && scrolled.size() <= animals.count());
         final var expected = animals.findAll(cats, sort.and(Sort.by("byId"))).stream().map(a -> a.id).toList();
         Assertions.assertEquals(expected, scrolled, "scrolling backward from the end visits every cat once, each window in findAll order");
     }
@@ -150,7 +154,7 @@ public class WindowTest {
             window = animals.findWindow(cats, sort, Limit.of(4), position);
             window.forEach(a -> scrolled.add(a.id));
             position = window.isEmpty() ? position : window.positionAt(window.size() - 1);
-        } while (window.hasNext());
+        } while (window.hasNext() && scrolled.size() <= animals.count());
         Assertions.assertEquals(animals.findAll(cats, sort).stream().map(a -> a.id).toList(), scrolled, "scrolling by offset visits every cat once, in findAll order");
     }
 
@@ -172,7 +176,8 @@ public class WindowTest {
                 Sort.by("bySize", "byBorn"),
                 Sort.by(Sort.Order.desc("byAdopted")),
                 Sort.by("byChip"),
-                Sort.by("byWeight")
+                Sort.by("byWeight"),
+                Sort.by("byRegistered")
         );
         for (Sort sort : sorts) {
             final var scrolled = new ArrayList<Long>();
@@ -188,11 +193,12 @@ public class WindowTest {
                         case Long id -> Math.toIntExact(id);
                         case Number number -> number;
                         case Enum<?> constant -> constant.name();
+                        case Timestamp timestamp -> timestamp.toInstant().toString();
                         default -> value.toString();
                     }));
                     position = ScrollPosition.forward(plain);
                 }
-            } while (window.hasNext());
+            } while (window.hasNext() && scrolled.size() <= animals.count());
             final var expected = animals.findAll(cats, sort.and(Sort.by("byId"))).stream().map(a -> a.id).toList();
             Assertions.assertEquals(expected, scrolled, "keys written as a cursor writes them scroll by " + sort + " as typed keys do");
         }
@@ -234,6 +240,7 @@ public class WindowTest {
         animal.born = Instant.parse("2020-01-01T00:00:00.123456Z").plusSeconds(id % 3 * 3600);
         animal.adopted = LocalDate.of(2024, 1, 1).plusDays(id % 4);
         animal.chip = UUID.nameUUIDFromBytes(new byte[]{(byte) id});
+        animal.registered = Timestamp.from(Instant.parse("2020-01-01T00:00:00.123456Z").plusSeconds(id % 3));
         return animal;
     }
 }

@@ -1,11 +1,13 @@
 package net.optionfactory.spring.data.jpa.web.scrolling;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZonedDateTime;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -23,10 +25,11 @@ import tools.jackson.databind.json.JsonMapper;
 /// A keyset position is the json object `{"k":{"byName":"ada","id":7},"d":"F"}`: its keys by name
 /// and its direction, `F` or `B`. An offset position is `{"o":41}`. Key values are written as
 /// plain json: numbers, booleans and strings as they are, enums by name, the `java.time` values a
-/// sort compares and UUIDs as their ISO text. Read back, a number is an `Integer`, a `Long`, a
-/// `BigInteger` or, with a fraction or an exponent, a `BigDecimal`, and everything else a string:
-/// `findWindow` converts each to the type of its sorter. The format uses a mapper of its own, so it
-/// does not change with the application's jackson configuration.
+/// sort compares and UUIDs as their ISO text, a `java.util.Date` as an ISO instant. Read back, a
+/// number is an `Integer`, a `Long`, a `BigInteger` or, with a fraction or an exponent, a
+/// `BigDecimal`, and everything else a string: `findWindow` converts each to the type of its
+/// sorter. The format uses a mapper of its own, so it does not change with the application's
+/// jackson configuration.
 ///
 /// See decision 0021.
 public class ScrollPositionCodec {
@@ -66,6 +69,8 @@ public class ScrollPositionCodec {
                     case LocalTime time -> time.toString();
                     case OffsetDateTime dateTime -> dateTime.toString();
                     case ZonedDateTime dateTime -> dateTime.toString();
+                    case Timestamp timestamp -> timestamp.toInstant().toString();
+                    case Date date -> Instant.ofEpochMilli(date.getTime()).toString();
                     default -> throw new IllegalStateException(String.format("key %s of type %s cannot travel in a cursor", name, value.getClass().getName()));
                 }));
                 encoded.put("k", keys);

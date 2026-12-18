@@ -68,9 +68,9 @@ parameter.
 - The format is ours: a json object holding the keys by name and the direction
   (`{"k":{"byName":"ada","id":7},"d":"F"}`), or the offset (`{"o":41}`). Key
   values are plain json: numbers, booleans and strings, enums by name,
-  `java.time` values and UUIDs as their ISO text. `findWindow` converts them
-  back to the sorted types, so the format does not depend on the application's
-  jackson configuration.
+  `java.time` values and UUIDs as their ISO text, `java.util.Date` as an ISO
+  instant. `findWindow` converts them back to the sorted types, so the format
+  does not depend on the application's jackson configuration.
 - How those bytes become the text of the cursor is a `CursorEnvelope`, which
   the application passes explicitly; there is no default. `CursorEnvelope.plain()`
   writes them as base64url, readable and editable by the client. An envelope

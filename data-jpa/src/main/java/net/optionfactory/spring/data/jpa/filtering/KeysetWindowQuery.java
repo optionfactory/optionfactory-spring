@@ -11,6 +11,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Selection;
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -168,7 +169,9 @@ final class KeysetWindowQuery<T> {
     }
 
     /// Keys of a position created by a window are already typed; keys of a position decoded from a
-    /// client's cursor are JSON scalars: strings, numbers and booleans.
+    /// client's cursor are JSON scalars: strings, numbers and booleans. A `java.util.Date` travels as
+    /// an ISO instant, read back as a `Timestamp` so that a timestamp's fraction of a millisecond is
+    /// kept.
     ///
     /// A `BigDecimal` key has a scale within ±1000 and a numeric key given as text is at most 1000
     /// characters long, as filter values are: spring's conversion of a `BigDecimal` to an integral
@@ -202,6 +205,12 @@ final class KeysetWindowQuery<T> {
                 }
                 if (target == Instant.class) {
                     return Instant.parse(text);
+                }
+                if (target == java.util.Date.class || target == Timestamp.class) {
+                    return Timestamp.from(Instant.parse(text));
+                }
+                if (target == java.sql.Date.class) {
+                    return new java.sql.Date(Instant.parse(text).toEpochMilli());
                 }
                 if (target == LocalDate.class) {
                     return LocalDate.parse(text);

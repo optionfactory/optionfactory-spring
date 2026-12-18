@@ -67,7 +67,7 @@ public class WindowOnPsqlTest {
                 window = repo.findWindow(FilterRequest.unfiltered(), sort, Limit.of(2), position);
                 window.forEach(r -> forward.add(r.id));
                 position = window.isEmpty() ? position : window.positionAt(window.size() - 1);
-            } while (window.hasNext());
+            } while (window.hasNext() && forward.size() <= repo.count());
             Assertions.assertEquals(expected, forward, "scrolling forward by " + sort + " follows the database's null ordering");
 
             final var backward = new ArrayList<Long>();
@@ -76,7 +76,7 @@ public class WindowOnPsqlTest {
                 window = repo.findWindow(FilterRequest.unfiltered(), sort, Limit.of(2), position);
                 backward.addAll(0, window.stream().map(r -> r.id).toList());
                 position = window.isEmpty() ? position : window.positionAt(0);
-            } while (window.hasNext());
+            } while (window.hasNext() && backward.size() <= repo.count());
             Assertions.assertEquals(expected, backward, "scrolling backward by " + sort + " follows the database's null ordering");
         }
     }

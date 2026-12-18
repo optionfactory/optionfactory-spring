@@ -2,8 +2,10 @@ package net.optionfactory.spring.data.jpa.web.scrolling;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +32,8 @@ public class ScrollPositionCodecTest {
         keys.put("byKind", Kind.CAT);
         keys.put("byBirth", Instant.parse("2026-12-18T08:41:22.274Z"));
         keys.put("byDay", LocalDate.parse("2026-12-18"));
+        keys.put("byStamp", Timestamp.from(Instant.parse("2026-12-18T08:41:22.274123Z")));
+        keys.put("byDate", Date.from(Instant.parse("2026-12-18T08:41:22.274Z")));
         keys.put("byCode", code);
         keys.put("byWeight", new BigDecimal("12.50"));
         keys.put("byRank", null);
@@ -42,12 +46,14 @@ public class ScrollPositionCodecTest {
         expected.put("byKind", "CAT");
         expected.put("byBirth", "2026-12-18T08:41:22.274Z");
         expected.put("byDay", "2026-12-18");
+        expected.put("byStamp", "2026-12-18T08:41:22.274123Z");
+        expected.put("byDate", "2026-12-18T08:41:22.274Z");
         expected.put("byCode", code.toString());
         expected.put("byWeight", new BigDecimal("12.50"));
         expected.put("byRank", null);
         expected.put("byAlive", true);
         expected.put("id", 7);
-        Assertions.assertEquals(expected, new HashMap<>(decoded.getKeys()), "enums, times and uuids come back as their text, numbers as numbers, the scale kept");
+        Assertions.assertEquals(expected, new HashMap<>(decoded.getKeys()), "enums, times, dates and uuids come back as their text, numbers as numbers, the scale kept");
         Assertions.assertTrue(decoded.scrollsForward(), "the direction is kept");
     }
 
