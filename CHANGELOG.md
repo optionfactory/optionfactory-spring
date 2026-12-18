@@ -1,3 +1,13 @@
+# version 30.7
+
+## Dependencies
+
+*   [FIX] **httpcore5 is managed with httpclient5.** 30.6 managed httpclient5 5.7 but not the
+    httpcore5 5.5.1 it needs, so an application with an older httpcore5 nearer in its tree, such
+    as the 5.4.4 `opensearch-java` declares or the one a Spring Boot 4.2.0 import manages, ran
+    httpclient 5.7 on it and failed with a `NoSuchMethodError` (the async client of OpenSearch at
+    startup). `httpcore5` and `httpcore5-h2` are now managed at 5.5.1.
+
 # version 30.6
 
 ## `data-jpa`
