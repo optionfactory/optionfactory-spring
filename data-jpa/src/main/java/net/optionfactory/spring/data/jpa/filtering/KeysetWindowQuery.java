@@ -10,6 +10,7 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Selection;
+import java.math.BigDecimal;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -168,10 +169,18 @@ final class KeysetWindowQuery<T> {
 
     /// Keys of a position created by a window are already typed; keys of a position decoded from a
     /// client's cursor are JSON scalars: strings, numbers and booleans.
+    ///
+    /// A `BigDecimal` key has a scale within ±1000 and a numeric key given as text is at most 1000
+    /// characters long, as filter values are: spring's conversion of a `BigDecimal` to an integral
+    /// type expands it to all its digits before checking the range, and a value such as
+    /// `1e100000000` expands to millions of digits there or wherever it is bound as a parameter.
     @SuppressWarnings({"unchecked", "rawtypes"})
     private @Nullable Object converted(String name, @Nullable Object value, Class<?> type) {
         if (value == null) {
             return null;
+        }
+        if (value instanceof BigDecimal decimal && Math.abs(decimal.scale()) > 1000) {
+            throw new InvalidSortRequest(name, domainClass, String.format("the scale of key value '%s' exceeds the limit of ±1000", value));
         }
         final Class<?> target = ClassUtils.resolvePrimitiveIfNecessary(type);
         if (target.isInstance(value)) {
@@ -183,7 +192,10 @@ final class KeysetWindowQuery<T> {
             }
             if (value instanceof String text) {
                 if (Number.class.isAssignableFrom(target)) {
-                    return NumberUtils.parseNumber(text, (Class<? extends Number>) target);
+                    if (text.length() > 1000) {
+                        throw new InvalidSortRequest(name, domainClass, String.format("a key value of %d characters exceeds the limit of 1000", text.length()));
+                    }
+                    return converted(name, NumberUtils.parseNumber(text, (Class<? extends Number>) target), type);
                 }
                 if (target.isEnum()) {
                     return Enum.valueOf((Class<? extends Enum>) target, text);
@@ -210,6 +222,8 @@ final class KeysetWindowQuery<T> {
                     return UUID.fromString(text);
                 }
             }
+        } catch (InvalidSortRequest ex) {
+            throw ex;
         } catch (IllegalArgumentException | DateTimeException ex) {
             throw new InvalidSortRequest(name, domainClass, String.format("cannot convert key value '%s' to %s: %s", value, target.getSimpleName(), ex.getMessage()));
         }

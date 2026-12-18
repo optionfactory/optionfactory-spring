@@ -166,6 +166,10 @@ Nulls are placed where `findAll` places them, `NATIVE` included. Offset position
 specification adds its own orders, or the sort has `JpaSort.unsafe` orders: the keys cannot
 cover them, so scroll those by offset.
 
+A position decoded from a client carries plain values: they are converted to the sorted types,
+and numbers are limited as filter values are, to 1000 characters and a `BigDecimal` scale
+within ±1000. A key that is missing, extra or not convertible is an `InvalidSortRequest`.
+
 ## Relational Paths
 
 Property paths may cross associations (`performer.name`, `address.state.city`). The

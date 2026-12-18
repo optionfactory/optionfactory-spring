@@ -24,7 +24,8 @@
     `ORDER BY`, the condition and the keys use the same sorter expressions as `findAll`, joins and
     `@FilterTraversal` overrides included, with the id attributes appended as tie-breaker; nulls
     are placed as the database places them. Keys are named by sorter; a position whose keys do
-    not match the sort, or do not convert to the sorted types, is an `InvalidSortRequest`.
+    not match the sort, or do not convert to the sorted types, is an `InvalidSortRequest`, and
+    numeric keys are limited as filter values are.
 
 # version 30.5
 

@@ -4,9 +4,11 @@ import jakarta.inject.Inject;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.optionfactory.spring.data.jpa.filtering.FilterRequest;
 import net.optionfactory.spring.data.jpa.filtering.WhitelistFilteringRepository;
 import net.optionfactory.spring.data.jpa.filtering.filters.Sortable;
@@ -41,6 +43,7 @@ public class WindowTest {
     @TextCompare(name = "byKind", path = "kind")
     @Sortable(name = "byRank", path = "rank")
     @Sortable(name = "byKeeper", path = "keeper.name")
+    @Sortable(name = "byWeight", path = "weight")
     @Sortable(name = "byId", path = "id")
     public static class WindowedAnimal {
 
@@ -48,6 +51,7 @@ public class WindowTest {
         public long id;
         public String kind;
         public Integer rank;
+        public BigDecimal weight;
         @ManyToOne
         public WindowedKeeper keeper;
     }
@@ -145,6 +149,16 @@ public class WindowTest {
         final var fromTyped = animals.findWindow(cats, sort, Limit.of(2), typed).stream().map(a -> a.id).toList();
         final var fromDecoded = animals.findWindow(cats, sort, Limit.of(2), ScrollPosition.forward(decoded)).stream().map(a -> a.id).toList();
         Assertions.assertEquals(fromTyped, fromDecoded, "an integer key for a long id continues from the same row");
+    }
+
+    @Test
+    public void keysSpanningThousandsOfDigitsAreRejected() {
+        final Sort sort = Sort.by("byWeight");
+        Assertions.assertDoesNotThrow(() -> animals.findWindow(cats, sort, Limit.of(2), ScrollPosition.forward(Map.of("byWeight", new BigDecimal("1e1000"), "id", 1L))), "a scale within the limit is accepted");
+        final var tooLarge = Assertions.assertThrows(InvalidDataAccessApiUsageException.class, () -> animals.findWindow(cats, sort, Limit.of(2), ScrollPosition.forward(Map.of("byWeight", new BigDecimal("1e1001"), "id", 1L))), "a scale beyond the limit is rejected");
+        Assertions.assertInstanceOf(InvalidSortRequest.class, tooLarge.getCause(), "the oversized decimal is an InvalidSortRequest");
+        final var tooLong = Assertions.assertThrows(InvalidDataAccessApiUsageException.class, () -> animals.findWindow(cats, sort, Limit.of(2), ScrollPosition.forward(Map.of("byWeight", "9".repeat(1001), "id", 1L))), "a numeric key longer than the limit is rejected");
+        Assertions.assertInstanceOf(InvalidSortRequest.class, tooLong.getCause(), "the overlong number is an InvalidSortRequest");
     }
 
     @Test
