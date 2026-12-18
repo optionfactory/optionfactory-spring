@@ -27,6 +27,15 @@
     not match the sort, or do not convert to the sorted types, is an `InvalidSortRequest`, and
     numeric keys are limited as filter values are.
 
+## `data-jpa-web`
+
+*   [NEW] **Window cursors.** `WindowSerializer` writes a `Window` as `{"data":[...],"last":...,
+    "next":"<cursor>"}`, and `ScrollPositionArgumentResolver` resolves a `ScrollPosition`
+    controller parameter from the `cursor` request parameter, the first window when absent; a
+    cursor holding no position is an `InvalidSortRequest` (`400`). Both share a
+    `ScrollPositionCodec`, whose `CursorEnvelope` the application chooses: `CursorEnvelope.plain()`
+    leaves the cursor readable and editable, an envelope of its own can encrypt it (decision 0021).
+
 # version 30.5
 
 ## `data-jpa`

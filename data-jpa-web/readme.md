@@ -86,3 +86,50 @@ Slice instances will be serialized as:
     "last": false
 }
 ```
+
+### Scrolling windows
+
+`findWindow` returns a `Window`, whose position travels to the client as a cursor (decision
+0021). Three pieces share one `ScrollPositionCodec`: the `WindowSerializer` writes the `next`
+cursor, and the `ScrollPositionArgumentResolver` reads it back from the `cursor` parameter.
+
+```java
+final var cursors = new ScrollPositionCodec(CursorEnvelope.plain());
+
+JsonMapper mapper = JsonMapper.builder()
+    .addModule(new SimpleModule().addSerializer(Window.class, new WindowSerializer(cursors)))
+    .build();
+
+@Override
+public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+    resolvers.add(new ScrollPositionArgumentResolver(cursors));
+}
+
+@GetMapping("/api/people")
+public Window<Person> scroll(FilterRequest filter, Pageable pageable, ScrollPosition position) {
+    return personRepository.findWindow(filter, pageable.getSort(), Limit.of(pageable.getPageSize()), position);
+}
+```
+
+The first request has no `cursor` and gets the first window; each answer carries the cursor of
+the following one while there is more to read:
+
+```json
+{
+    "data": [...],
+    "last": false,
+    "next": "eyJrIjp7ImJ5TmFtZSI6ImFkYSIsImlkIjo3fSwiZCI6IkYifQ"
+}
+```
+
+A cursor that holds no position, or that the envelope rejects, is an `InvalidSortRequest` naming
+the `cursor` parameter; with `problems-web`, a `400`. There is no cursor to the previous window: a
+client going back reuses the cursors it was given.
+
+The `CursorEnvelope` decides what a client can do with a cursor, and is chosen explicitly.
+`CursorEnvelope.plain()` writes the position as base64url: a client can read the sort values of
+the last row of each window and its id, and can write a cursor of its own, which works as a range
+filter on the sorted fields. That is harmless when every sorter is on a field the client sees
+anyway. When some are not, or the ids are private, use an envelope that encrypts and
+authenticates; the javadoc of `CursorEnvelope` shows one over json-message-authentication.
+Whatever the envelope, numeric keys are limited as filter values are.
