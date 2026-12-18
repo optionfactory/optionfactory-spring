@@ -64,6 +64,11 @@ the same reason must decline every exception it does not own:
 | `SpringSecurityProblemsModule` | an `AccessDeniedException`: `401 UNAUTHORIZED` for anonymous callers, `403 FORBIDDEN` for authenticated ones |
 | `ErrorResponseProblemsModule` | spring's other standard errors, those implementing `ErrorResponse`: an unsupported body type, an unacceptable response type, a missing header, with their own status and headers |
 
+Denials by method security usually bypass `SpringSecurityProblemsModule`: with
+`@EnableMethodSecurity`, spring security rethrows them ahead of the resolver, and its
+`ExceptionTranslationFilter` answers them, an authenticated caller getting a `403` with no body.
+Clients rely on the status for those.
+
 `BeanValidationProblemsModule` and `SpringSecurityProblemsModule` are registered when their library
 is on the classpath, like the integrations below; both libraries are currently dependencies of this
 module, so today they always are.

@@ -18,11 +18,18 @@ import org.springframework.security.core.context.SecurityContextHolder;
 ///
 /// unless the exception's class declares another status with `@ResponseStatus`.
 ///
-/// Answering it here means the exception thrown by a `@ResponseBody` handler, by method security
-/// for instance, does not reach spring security's `ExceptionTranslationFilter`: an anonymous api
-/// caller gets a `401` in the problems format, never the configured authentication entry point,
-/// which in an application with form login would redirect it to the login page. No
-/// `WWW-Authenticate` header is sent.
+/// Answering it here means the exception thrown by a `@ResponseBody` handler does not reach spring
+/// security's `ExceptionTranslationFilter`: an anonymous api caller gets a `401` in the problems
+/// format, never the configured authentication entry point, which in an application with form
+/// login would redirect it to the login page. No `WWW-Authenticate` header is sent.
+///
+/// Method security is the exception. With `@EnableMethodSecurity`, spring security adds a resolver
+/// of its own that rethrows any `AccessDeniedException` in the cause chain, placed ahead of the
+/// first `DefaultHandlerExceptionResolver` of the chain, which [RestExceptionResolver] is. When
+/// spring security's configurer runs after the application's, as it usually does, the denials of
+/// `@PreAuthorize` and `@Secured` never reach this module and `ExceptionTranslationFilter` answers
+/// them: the authentication entry point for an anonymous caller, the access denied handler (by
+/// default a `403` with no body) for an authenticated one. Clients tell those apart by the status.
 ///
 /// A caller is anonymous when the request has no user principal (spring security's servlet api
 /// integration presents anonymous authentications that way) and the authentication on
