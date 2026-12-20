@@ -61,7 +61,7 @@ to every api: `jackson-dataformat-xml` comes with `upstream`, and an api then an
 client that prefers it, a browser's `Accept` header included. Spring boot's customizers set
 converters on the same builder as well.
 
-`ApiMessageConverters` replaces the final list, after the defaults, the other configurers and the
+`ApiMessageConverters` replaces the list the builder builds, after its defaults and spring boot's
 customizers, with `byte[]`, `String`, form data, `Resource`, `ResourceRegion` (range requests),
 multipart, and json through the application's mapper:
 
@@ -77,8 +77,9 @@ public class WebConfig implements WebMvcConfigurer {
 }
 ```
 
-The `String` converter writes any media type in ISO-8859-1; `.text(converter)` replaces it, to
-restrict it to `text/plain` or change its charset:
+The `String` converter reads and writes any media type in UTF-8; `.text(converter)` replaces it,
+to restrict it to `text/plain` or change its charset. The converter must support `text/plain`;
+multipart parts keep a `String` converter of their own:
 
 ```java
 final var textPlain = new StringHttpMessageConverter(StandardCharsets.UTF_8);
@@ -87,3 +88,14 @@ ApiMessageConverters.configurer(builder, jsonMapper)
         .text(textPlain)
         .configure();
 ```
+
+What the list does not cover:
+
+*   spring mvc skips the builder altogether when any `WebMvcConfigurer` adds a converter in the
+    deprecated `configureMessageConverters(List)`, and the deprecated `extendMessageConverters`
+    or a `configureMessageConvertersList` registered by a later configurer change the list after
+    this one;
+*   in spring boot, `HttpMessageConverter` beans and `spring.http.converters.*` properties no
+    longer apply;
+*   the json converter writes `ProblemDetail` with the given mapper as it is: spring's default
+    converter adds a mixin that writes its properties as top level fields.

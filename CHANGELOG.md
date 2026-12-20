@@ -1,3 +1,16 @@
+# version 30.10
+
+## `context-web`
+
+*   [FIX] **`ApiMessageConverters` keeps the charset of its `String` converter.** The multipart
+    converter shared the top level `byte[]`, `String` and `Resource` converters and set UTF-8 on
+    them, so `String` bodies were UTF-8 whatever the converter given to `.text(converter)` said.
+    Multipart parts now have converters of their own. The default `String` converter is now
+    explicitly UTF-8, the charset applications already got; a converter given to `.text` keeps
+    its own and must support `text/plain`. The documentation lists what the declared list does not
+    cover: deprecated list configurers, spring boot converter beans and properties, `ProblemDetail`
+    with the given mapper.
+
 # version 30.9
 
 ## `context-web`
