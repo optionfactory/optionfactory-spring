@@ -1,3 +1,31 @@
+# version 30.11
+
+## `pdf`
+
+*   [DEP] **openhtmltopdf 1.5.8 lays out more css as browsers do.** `display: flex` and
+    `inline-flex` are now laid out instead of falling back to blocks, floats are placed as high as
+    they fit, `word-break: break-all` breaks long words anywhere instead of at punctuation, and
+    `box-shadow` is painted with its blur radius. A template using these renders differently; the
+    others render the same. Gradients, `@supports` and `details` are newly supported, svg text is
+    written as searchable text, and an image PDFBox cannot decode (WebP) is embedded through
+    ImageIO. PDFBox stays at 3.0.8.
+
+## `thymeleaf`
+
+*   [DEP] **Thymeleaf 3.1.8 restricts what expressions can reach.** Expressions can no longer call
+    methods of infrastructure objects (data sources, entity managers, template engine internals,
+    handler mappings and similar), some static methods are no longer callable, and a fragment
+    signature with text after its parameter list is rejected. `@environment.getProperty(...)`,
+    `#authentication`, `#authorization.expression(...)`, session attributes, beans of the
+    application and `T(...)` on `java.time` types and on the application's own classes keep
+    working.
+
+## Dependencies
+
+*   [DEP] **Bumped dependencies:** thymeleaf 3.1.8 (with thymeleaf-spring6 and
+    thymeleaf-extras-springsecurity6), openhtmltopdf 1.5.8, h2 2.6.260, classgraph 6.0.4,
+    maven-source-plugin 3.5.0.
+
 # version 30.10
 
 ## `context-web`

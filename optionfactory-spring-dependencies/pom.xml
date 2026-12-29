@@ -115,7 +115,7 @@
             <dependency>
                 <groupId>com.h2database</groupId>
                 <artifactId>h2</artifactId>
-                <version>2.5.252</version>
+                <version>2.6.260</version>
             </dependency>
             <dependency>
                 <groupId>org.hibernate.validator</groupId>
@@ -145,17 +145,17 @@
             <dependency>
                 <groupId>org.thymeleaf</groupId>
                 <artifactId>thymeleaf</artifactId>
-                <version>3.1.7.RELEASE</version>
+                <version>3.1.8.RELEASE</version>
             </dependency>
             <dependency>
                 <groupId>org.thymeleaf</groupId>
                 <artifactId>thymeleaf-spring6</artifactId>
-                <version>3.1.7.RELEASE</version>
+                <version>3.1.8.RELEASE</version>
             </dependency>
             <dependency>
                 <groupId>org.thymeleaf.extras</groupId>
                 <artifactId>thymeleaf-extras-springsecurity6</artifactId>
-                <version>3.1.7.RELEASE</version>
+                <version>3.1.8.RELEASE</version>
             </dependency>
             <dependency>
                 <groupId>net.sourceforge.cssparser</groupId>
@@ -230,12 +230,12 @@
             <dependency>
                 <groupId>io.github.openhtmltopdf</groupId>
                 <artifactId>openhtmltopdf-core</artifactId>
-                <version>1.2.9</version>
+                <version>1.5.8</version>
             </dependency>
             <dependency>
                 <groupId>io.github.openhtmltopdf</groupId>
                 <artifactId>openhtmltopdf-pdfbox</artifactId>
-                <version>1.2.9</version>
+                <version>1.5.8</version>
                 <exclusions>
                     <exclusion>
                         <artifactId>commons-logging</artifactId>
